@@ -1,0 +1,27 @@
+{
+    "features": [
+        "Transaction_Amount",
+        "Transaction_Type",
+        "Time_of_Transaction",
+        "Device_Used",
+        "Location",
+        "Previous_Fraudulent_Transactions",
+        "Account_Age",
+        "Number_of_Transactions_Last_24H",
+        "Payment_Method"
+    ],
+    "numeric_features": [
+        "Transaction_Amount",
+        "Time_of_Transaction",
+        "Previous_Fraudulent_Transactions",
+        "Account_Age",
+        "Number_of_Transactions_Last_24H"
+    ],
+    "categorical_features": [
+        "Transaction_Type",
+        "Device_Used",
+        "Location",
+        "Payment_Method"
+    ],
+    "target": "Fraudulent"
+}

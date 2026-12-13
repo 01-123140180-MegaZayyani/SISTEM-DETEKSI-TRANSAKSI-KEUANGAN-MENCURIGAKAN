@@ -1,0 +1,28 @@
+Feature,Importance
+cat__Location_Miami,0.040363576
+cat__Payment_Method_UPI,0.040258843
+num__Transaction_Amount,0.040039286
+cat__Device_Used_Mobile,0.039989717
+cat__Transaction_Type_POS Payment,0.039400086
+num__Account_Age,0.039292693
+num__Number_of_Transactions_Last_24H,0.039083827
+cat__Location_Houston,0.038695116
+cat__Payment_Method_Credit Card,0.038476765
+cat__Location_New York,0.03840801
+cat__Location_Chicago,0.038405504
+num__Time_of_Transaction,0.038037516
+cat__Payment_Method_Net Banking,0.03797023
+cat__Device_Used_Desktop,0.037264638
+cat__Device_Used_Tablet,0.037045613
+num__Previous_Fraudulent_Transactions,0.036570136
+cat__Location_Los Angeles,0.036395423
+cat__Payment_Method_Debit Card,0.0363001
+cat__Location_Boston,0.03628477
+cat__Transaction_Type_ATM Withdrawal,0.036172196
+cat__Transaction_Type_Online Purchase,0.035752907
+cat__Location_San Francisco,0.035657793
+cat__Device_Used_Unknown Device,0.03419821
+cat__Transaction_Type_Bank Transfer,0.03344899
+cat__Transaction_Type_Bill Payment,0.033330847
+cat__Location_Seattle,0.031717263
+cat__Payment_Method_Invalid Method,0.031439915
