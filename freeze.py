@@ -7,15 +7,19 @@ from app import app
 app.config['FREEZER_RELATIVE_URLS'] = True
 app.config['FREEZER_DESTINATION'] = '_site'
 app.config['FREEZER_DEFAULT_MIMETYPE'] = 'text/html'
-# Matikan crawler link otomatis agar tidak mengakses link form POST seperti /delete
-app.config['FREEZER_FOLLOW_LINKS'] = False
 
 # Abaikan warning ekstensi file yang wajar terjadi pada URL Flask tanpa .html
 warnings.filterwarnings("ignore", category=MimetypeMismatchWarning)
 
+# 2. Izinkan metode GET sementara pada route /delete khusus saat proses freeze
+# agar Frozen-Flask tidak berhenti dengan error 405 Method Not Allowed
+for rule in app.url_map.iter_rules():
+    if 'delete' in rule.rule:
+        rule.methods.add('GET')
+
 freezer = Freezer(app)
 
-# 2. Daftarkan hanya halaman GET yang aman untuk dirender
+# 3. Daftarkan halaman-halaman yang ingin dirender
 @freezer.register_generator
 def url_generator():
     yield '/'
@@ -32,3 +36,10 @@ def url_generator():
 
 if __name__ == '__main__':
     freezer.freeze()
+    # Hapus folder hasil freeze untuk /delete dari _site agar bersih
+    import shutil
+    result_dir = os.path.join('_site', 'result')
+    if os.path.exists(result_dir):
+        for root, dirs, files in os.walk(result_dir):
+            if 'delete' in dirs:
+                shutil.rmtree(os.path.join(root, 'delete'))
