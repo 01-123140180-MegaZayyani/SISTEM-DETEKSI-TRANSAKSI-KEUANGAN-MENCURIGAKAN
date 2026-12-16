@@ -1,45 +1,44 @@
 import os
+import shutil
 import warnings
+
 from flask_frozen import Freezer, MimetypeMismatchWarning
+
 from app import app
 
 # 1. Konfigurasi Frozen-Flask untuk GitHub Pages
+BUILD_DIR = os.path.join(app.root_path, '_site')
+
 app.config['FREEZER_RELATIVE_URLS'] = True
-app.config['FREEZER_DESTINATION'] = '_site'
+app.config['FREEZER_DESTINATION'] = BUILD_DIR
 app.config['FREEZER_DEFAULT_MIMETYPE'] = 'text/html'
 
-# Abaikan warning ekstensi file yang wajar terjadi pada URL Flask tanpa .html
-warnings.filterwarnings("ignore", category=MimetypeMismatchWarning)
+warnings.filterwarnings('ignore', category=MimetypeMismatchWarning)
 
-# 2. Izinkan metode GET sementara pada route /delete khusus saat proses freeze
-# agar Frozen-Flask tidak berhenti dengan error 405 Method Not Allowed
-for rule in app.url_map.iter_rules():
-    if 'delete' in rule.rule:
-        rule.methods.add('GET')
+# log_url_for=False: URL dari url_for() di template tidak ikut dirender,
+# sehingga route /delete tidak pernah dipanggil saat proses freeze
+freezer = Freezer(app, log_url_for=False)
 
-freezer = Freezer(app)
 
-# 3. Daftarkan halaman-halaman yang ingin dirender
+# 2. Daftarkan halaman yang ingin dirender.
+# Akhiran '/' membuat hasilnya berupa folder berisi index.html
 @freezer.register_generator
 def url_generator():
     yield '/'
-    yield '/upload'
-    yield '/about'
+    yield '/upload/'
+    yield '/about/'
 
-    # Render halaman detail hasil analisis yang ada di folder instance/analyses
-    analyses_dir = os.path.join('instance', 'analyses')
-    if os.path.exists(analyses_dir):
+    # Halaman detail untuk setiap hasil analisis
+    analyses_dir = os.path.join(app.root_path, 'instance', 'analyses')
+    if os.path.isdir(analyses_dir):
         for fname in os.listdir(analyses_dir):
             if fname.endswith('.csv'):
-                analysis_id = fname.replace('.csv', '')
-                yield f'/result/{analysis_id}'
+                analysis_id = os.path.splitext(fname)[0]
+                yield f'/result/{analysis_id}/'
+
 
 if __name__ == '__main__':
+    # Bersihkan hasil build lama agar tidak bentrok antara file dan folder
+    shutil.rmtree(BUILD_DIR, ignore_errors=True)
     freezer.freeze()
-    # Hapus folder hasil freeze untuk /delete dari _site agar bersih
-    import shutil
-    result_dir = os.path.join('_site', 'result')
-    if os.path.exists(result_dir):
-        for root, dirs, files in os.walk(result_dir):
-            if 'delete' in dirs:
-                shutil.rmtree(os.path.join(root, 'delete'))
+    print(f'Selesai. Hasil ada di {BUILD_DIR}')
