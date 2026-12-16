@@ -5,3 +5,4 @@ scikit-learn==1.6.1
 xgboost==3.4.1
 joblib==1.6.0
 pytest>=8.0
+Frozen-Flask==1.0.2
