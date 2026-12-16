@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Tentang{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Tentang SafePay</h1>
+    <p class="muted">Sistem Deteksi Awal Transaksi Pembayaran Mencurigakan.</p>
+  </div>
+</section>
+
+<section class="grid grid-2">
+  <div class="card">
+    <h2>Tujuan</h2>
+    <p>SafePay membantu menandai transaksi kartu kredit yang berpotensi fraud sebelum ditinjau manusia. Setiap transaksi diberi prediksi <strong>Normal</strong> atau <strong>Fraud</strong> beserta probabilitas risikonya, sehingga transaksi paling berisiko dapat diperiksa lebih dulu.</p>
+    <h2>Cara Kerja</h2>
+    <ol class="steps">
+      <li>Pengguna mengunggah CSV transaksi.</li>
+      <li>Kolom divalidasi dan disusun sesuai fitur saat training.</li>
+      <li>Model menghitung probabilitas fraud tiap transaksi.</li>
+      <li>Probabilitas dibandingkan dengan threshold model (dipilih dari validation set) untuk menentukan label.</li>
+      <li>Hasil disimpan sebagai riwayat dan dapat diunduh.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Model &amp; Eksperimen</h2>
+    {% if summary %}
+    <dl class="defs">
+      <dt>Dataset</dt><dd>{{ summary.dataset }}</dd>
+      <dt>Pendekatan</dt><dd>{{ summary.approach }}</dd>
+      <dt>Pembagian data</dt><dd>{{ (summary.split.training * 100) | round | int }}% training / {{ (summary.split.validation * 100) | round | int }}% validation / {{ (summary.split.testing * 100) | round | int }}% testing</dd>
+      <dt>Pemilihan threshold</dt><dd>{{ summary.threshold_selection }}</dd>
+      <dt>Model dibandingkan</dt><dd>{{ summary.models | join(', ') }}</dd>
+      <dt>Terbaik (PR-AUC)</dt><dd>{{ summary.best_model_by_pr_auc }}</dd>
+    </dl>
+    {% else %}
+    <p class="muted">File <code>results/experiment_summary.json</code> belum tersedia.</p>
+    {% endif %}
+    <h3>Model aktif di aplikasi</h3>
+    {% if models %}
+      <ul class="checklist">{% for m in models %}<li>{{ m.name }}: threshold {{ '%.4f' | format(m.threshold) }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="muted">Belum ada model yang termuat.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Keterbatasan</h2>
+  <ul class="checklist">
+    <li>Fitur V1-V28 pada dataset ULB adalah hasil transformasi PCA, sehingga input hanya melalui CSV.</li>
+    <li>Data dikumpulkan pada periode terbatas; performa pada transaksi nyata masa kini tidak dijamin sama.</li>
+    <li>Hasil prediksi adalah alat bantu penyaringan awal dan perlu ditinjau manusia sebelum tindakan diambil.</li>
+  </ul>
+  <h2>Anggota Kelompok</h2>
+  <ul class="checklist">
+    <li>Khorian Mukhsin: 123140006</li>
+    <li>Mega Zayyani: 123140180</li>
+    <li>Yuni Okta Safitri: 123140213</li>
+  </ul>
+</section>
+{% endblock %}

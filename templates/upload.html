@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Analisis CSV{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Upload CSV Transaksi</h1>
+    <p class="muted">Unggah data transaksi untuk diprediksi sebagai Normal atau Fraud beserta probabilitas risikonya.</p>
+  </div>
+</section>
+
+<div class="grid grid-upload">
+  <section class="card">
+    {% if not models %}
+      <div class="flash flash-error">Belum ada model di folder <code>models/</code>. Jalankan notebook, lalu salin file <code>.joblib</code> dan <code>_config.json</code> ke folder tersebut.</div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" id="upload-form">
+      <label class="dropzone" id="dropzone" for="file">
+        <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+        <strong>Tarik file CSV ke sini</strong>
+        <span class="muted">atau klik untuk memilih file</span>
+        <span class="file-name" id="file-name"></span>
+      </label>
+
+      <div class="field">
+        <label for="model">Model deteksi</label>
+        <select name="model" id="model" {{ 'disabled' if not models }}>
+          {% for m in models %}
+            <option value="{{ m.key }}" {{ 'selected' if m.key == default_key }}>
+              {{ m.name }} (threshold {{ '%.4f' | format(m.threshold) }}){{ ' - direkomendasikan' if m.key == default_key }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="submit-btn" {{ 'disabled' if not models }}>
+        <span class="spinner" hidden></span><span class="btn-text">Analisis Transaksi</span>
+      </button>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h2>Format CSV</h2>
+    <ul class="checklist">
+      <li>Wajib memuat kolom <code>Time</code>, <code>V1</code>-<code>V28</code>, dan <code>Amount</code>.</li>
+      <li>Kolom <code>Class</code> (0/1) bersifat opsional; bila ada, metrik evaluasi ikut ditampilkan.</li>
+      <li>Kolom lain akan diabaikan. Urutan kolom bebas.</li>
+      <li>Nilai kosong diisi median dari data training.</li>
+    </ul>
+    <a class="btn btn-sm" href="{{ url_for('template_csv') }}">Unduh template header CSV</a>
+    <p class="muted note">Dataset ULB memakai fitur hasil PCA (V1-V28), sehingga analisis dilakukan lewat CSV, bukan form manual.</p>
+  </aside>
+</div>
+{% endblock %}

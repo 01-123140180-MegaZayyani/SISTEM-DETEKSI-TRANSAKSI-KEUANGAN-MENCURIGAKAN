@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Dashboard Deteksi Fraud</h1>
+    <p class="muted">Ringkasan seluruh analisis, performa model, dan riwayat hasil deteksi.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('upload') }}">+ Analisis CSV Baru</a>
+</section>
+
+<section class="grid grid-4">
+  <div class="card stat"><span class="stat-label">Total analisis</span><span class="stat-value">{{ stats.analyses | num }}</span></div>
+  <div class="card stat"><span class="stat-label">Transaksi dianalisis</span><span class="stat-value">{{ stats.transactions | num }}</span></div>
+  <div class="card stat stat-danger"><span class="stat-label">Ditandai fraud</span><span class="stat-value">{{ stats.fraud | num }}</span></div>
+  <div class="card stat"><span class="stat-label">Rasio fraud keseluruhan</span><span class="stat-value">{{ stats.fraud_rate | pct }}</span></div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Riwayat Analisis</h2>
+    <span class="muted">{{ history | length }} analisis terbaru</span>
+  </div>
+  {% if history %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th><th>File</th><th>Model</th>
+          <th class="num">Transaksi</th><th class="num">Fraud</th><th>Rasio fraud</th><th class="actions">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h.created_at }}</td>
+          <td class="truncate" title="{{ h.filename }}">{{ h.filename }}</td>
+          <td>{{ h.model_name }}</td>
+          <td class="num">{{ h.total | num }}</td>
+          <td class="num"><strong>{{ h.fraud_count | num }}</strong></td>
+          <td>
+            <div class="bar" title="{{ h.fraud_rate | pct }}"><span style="width: {{ [h.fraud_rate * 100 * 10, 100] | min }}%"></span></div>
+            <small class="muted">{{ h.fraud_rate | pct }}</small>
+          </td>
+          <td class="actions">
+            <a class="btn btn-sm" href="{{ url_for('result', analysis_id=h.id) }}">Lihat</a>
+            <form method="post" action="{{ url_for('delete', analysis_id=h.id) }}" class="inline" data-confirm="Hapus riwayat analisis ini?">
+              <button type="submit" class="btn btn-sm btn-danger-outline">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p>Belum ada analisis. Unggah CSV transaksi untuk mulai mendeteksi fraud.</p>
+    <a class="btn btn-primary" href="{{ url_for('upload') }}">Unggah CSV</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Performa Model (Test Set)</h2>
+    {% if active_key %}<span class="badge badge-info">Default: {{ models | selectattr('key', 'equalto', active_key) | map(attribute='name') | first }}</span>{% endif %}
+  </div>
+  {% if comparison %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th class="num">Threshold</th><th class="num">Precision</th><th class="num">Recall</th>
+            <th class="num">F1-Score</th><th class="num">ROC-AUC</th><th class="num">PR-AUC</th></tr>
+      </thead>
+      <tbody>
+        {% for m in comparison %}
+        <tr class="{{ 'row-best' if loop.first }}">
+          <td>{{ m['Model'] }}{% if loop.first %} <span class="badge badge-success">PR-AUC tertinggi</span>{% endif %}</td>
+          <td class="num">{{ m['Threshold'] | dec }}</td>
+          <td class="num">{{ m['Precision'] | dec }}</td>
+          <td class="num">{{ m['Recall'] | dec }}</td>
+          <td class="num">{{ m['F1-Score'] | dec }}</td>
+          <td class="num">{{ m['ROC-AUC'] | dec }}</td>
+          <td class="num">{{ m['PR-AUC'] | dec }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if images %}
+  <div class="grid grid-2 figures">
+    {% for fn, title in images.items() %}
+    <figure>
+      <img src="{{ url_for('result_file', filename=fn) }}" alt="{{ title }}" loading="lazy">
+      <figcaption>{{ title }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty"><p>File <code>results/model_comparison.csv</code> belum tersedia. Jalankan notebook dan salin folder <code>results/</code>.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

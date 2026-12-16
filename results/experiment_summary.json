@@ -1,0 +1,18 @@
+{
+    "dataset": "ULB Credit Card Fraud Detection (Kaggle: mlg-ulb/creditcardfraud)",
+    "approach": "Supervised Learning \u2014 Binary Classification",
+    "target": "Class",
+    "split": {
+        "training": 0.7,
+        "validation": 0.15,
+        "testing": 0.15
+    },
+    "threshold_selection": "Maximum F1-score on validation set",
+    "models": [
+        "Decision Tree",
+        "Random Forest",
+        "XGBoost"
+    ],
+    "best_model_by_pr_auc": "XGBoost",
+    "random_state": 42
+}

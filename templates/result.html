@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Hasil Analisis{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Hasil Analisis</h1>
+    <p class="muted">
+      <strong>{{ analysis.filename }}</strong> / {{ analysis.model_name }} / threshold {{ analysis.threshold | dec }} / {{ analysis.created_at }}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="{{ url_for('download', analysis_id=analysis.id) }}">Unduh CSV Hasil</a>
+    <a class="btn btn-primary" href="{{ url_for('upload') }}">Analisis Lagi</a>
+  </div>
+</section>
+
+{% for w in summary.warnings %}<div class="flash flash-warning">{{ w }}</div>{% endfor %}
+
+<section class="grid grid-4">
+  <div class="card stat"><span class="stat-label">Total transaksi</span><span class="stat-value">{{ summary.total | num }}</span></div>
+  <div class="card stat"><span class="stat-label">Prediksi Normal</span><span class="stat-value">{{ summary.normal_count | num }}</span></div>
+  <div class="card stat stat-danger"><span class="stat-label">Prediksi Fraud</span><span class="stat-value">{{ summary.fraud_count | num }}</span><small>{{ summary.fraud_rate | pct }} dari total</small></div>
+  <div class="card stat"><span class="stat-label">Probabilitas maks / rata-rata</span><span class="stat-value">{{ summary.max_probability | pct(1) }}</span><small>rata-rata {{ summary.avg_probability | pct(3) }}</small></div>
+</section>
+
+<section class="grid grid-2">
+  <div class="card">
+    <h2>Distribusi Tingkat Risiko</h2>
+    {% set dist = summary.risk_distribution %}
+    {% for level, cls in [('Tinggi', 'risk-high'), ('Sedang', 'risk-medium'), ('Rendah', 'risk-low')] %}
+      {% set n = dist.get(level, 0) %}
+      <div class="risk-row">
+        <span class="badge {{ cls }}">{{ level }}</span>
+        <div class="bar bar-lg"><span class="{{ cls }}" style="width: {{ (n / summary.total * 100) if summary.total else 0 }}%"></span></div>
+        <span class="risk-n">{{ n | num }}</span>
+      </div>
+    {% endfor %}
+    <p class="muted note">Tinggi: probabilitas ≥ threshold (diprediksi fraud). Sedang: ≥ 50% threshold. Rendah: di bawahnya.</p>
+  </div>
+
+  <div class="card">
+    <h2>Evaluasi terhadap Label Asli</h2>
+    {% if summary.evaluation %}
+      {% set ev = summary.evaluation %}
+      <div class="metrics">
+        <div><span>Precision</span><strong>{{ ev.precision | dec }}</strong></div>
+        <div><span>Recall</span><strong>{{ ev.recall | dec }}</strong></div>
+        <div><span>F1-Score</span><strong>{{ ev.f1 | dec }}</strong></div>
+        <div><span>PR-AUC</span><strong>{{ ev.pr_auc | dec }}</strong></div>
+      </div>
+      <table class="cm">
+        <thead><tr><th></th><th>Pred. Normal</th><th>Pred. Fraud</th></tr></thead>
+        <tbody>
+          <tr><th>Aktual Normal</th><td>{{ ev.confusion_matrix.tn | num }}</td><td class="cm-bad">{{ ev.confusion_matrix.fp | num }}</td></tr>
+          <tr><th>Aktual Fraud</th><td class="cm-bad">{{ ev.confusion_matrix.fn | num }}</td><td class="cm-good">{{ ev.confusion_matrix.tp | num }}</td></tr>
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">CSV ini tidak memiliki kolom <code>Class</code> yang valid, jadi metrik evaluasi tidak dihitung.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Detail Transaksi</h2>
+    <div class="tabs">
+      <a class="{{ 'active' if flt == 'fraud' }}" href="{{ url_for('result', analysis_id=analysis.id, filter='fraud') }}">Fraud</a>
+      <a class="{{ 'active' if flt == 'medium' }}" href="{{ url_for('result', analysis_id=analysis.id, filter='medium') }}">Risiko sedang</a>
+      <a class="{{ 'active' if flt == 'all' }}" href="{{ url_for('result', analysis_id=analysis.id, filter='all') }}">Semua</a>
+    </div>
+  </div>
+  <p class="muted">{{ total_rows | num }} transaksi - diurutkan dari probabilitas risiko tertinggi.</p>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">Baris</th><th class="num">Time</th><th class="num">Amount</th>
+          <th>Probabilitas risiko</th><th>Prediksi</th><th>Risiko</th>
+          {% if has_target %}<th>Label asli</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="num">{{ r.row_no | num }}</td>
+          <td class="num">{{ r.Time | dec(0) if r.Time is defined else '-' }}</td>
+          <td class="num">{{ r.Amount | dec(2) if r.Amount is defined else '-' }}</td>
+          <td>
+            <div class="bar" title="{{ r.probability | pct(4) }}"><span class="{{ 'risk-high' if r.risk_level == 'Tinggi' else 'risk-medium' if r.risk_level == 'Sedang' else 'risk-low' }}" style="width: {{ r.probability * 100 }}%"></span></div>
+            <small>{{ r.probability | pct(2) }}</small>
+          </td>
+          <td><span class="badge {{ 'badge-fraud' if r.prediction == 'Fraud' else 'badge-normal' }}">{{ r.prediction }}</span></td>
+          <td><span class="badge {{ 'risk-high' if r.risk_level == 'Tinggi' else 'risk-medium' if r.risk_level == 'Sedang' else 'risk-low' }}">{{ r.risk_level }}</span></td>
+          {% if has_target %}<td>{{ 'Fraud' if r.Class == 1 else 'Normal' }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('result', analysis_id=analysis.id, filter=flt, page=page-1) }}">‹ Sebelumnya</a>{% endif %}
+    <span>Halaman {{ page }} dari {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-sm" href="{{ url_for('result', analysis_id=analysis.id, filter=flt, page=page+1) }}">Berikutnya ›</a>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty"><p>Tidak ada transaksi pada kategori ini.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
