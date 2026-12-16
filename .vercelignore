@@ -1,0 +1,9 @@
+notebook/
+results/
+screenshots/
+tests/
+data/
+__pycache__/
+*.pyc
+*.ipynb
+.git/
