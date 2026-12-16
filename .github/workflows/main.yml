@@ -1,19 +1,15 @@
 name: Deploy Static Site to GitHub Pages
 
 on:
-  # Jalan otomatis setiap ada push ke branch main
   push:
     branches: ["main"]
-  # Memungkinkan dijalankan manual dari tab Actions di GitHub
   workflow_dispatch:
 
-# Izin wajib untuk deploy ke GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Mencegah tabrakan proses deploy jika ada push beruntun
 concurrency:
   group: "pages"
   cancel-in-progress: true
@@ -25,13 +21,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Siapkan folder publik (_site)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
         run: |
-          mkdir -p _site
-          # Salin aset CSS, JS, dan gambar ke dalam folder _site
-          cp -r static _site/static
-          # Salin file HTML (catatan: sintaks Jinja2 seperti {{ url_for(...) }} tidak otomatis ter-render)
-          cp templates/index.html _site/index.html
+          pip install -r requirements.txt
+
+      - name: Render Flask ke HTML statis
+        run: |
+          python freeze.py
 
       - name: Upload artifact ke GitHub Pages
         uses: actions/upload-pages-artifact@v3
