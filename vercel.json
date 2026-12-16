@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "app.py": {
+      "excludeFiles": "{notebook/**,results/**,screenshots/**,tests/**,data/**,static/**}"
+    }
+  }
+}
